@@ -1,0 +1,91 @@
+/* Se suben los archivos "proyectofinal-1.0-SNAPSHOT" a las VM de GCP*/
+/* Aqui se puede modificar usuario y contrasenia host de la bd*/
+
+export DB_HOST="34.55.137.51"
+export DB_USER="admin_bd"
+export DB_PASS="Geras_1410"
+export GOOGLE_APPLICATION_CREDENTIALS="$(pwd)/key.json"
+nohup java -cp proyectofinal-1.0-SNAPSHOT.jar com.ipn.escom.fintech.auth.AuthServer 8081 > auth.log 2>&1 &
+
+
+export DB_HOST="34.55.137.51"
+export DB_USER="admin_bd"
+export DB_PASS="Geras_1410"
+export GOOGLE_APPLICATION_CREDENTIALS="$(pwd)/key.json"
+nohup java -cp proyectofinal-1.0-SNAPSHOT.jar com.ipn.escom.fintech.audit.AuditServer 8084 > audit.log 2>&1 &
+
+export DB_HOST="34.55.137.51"
+export DB_USER="admin_bd"
+export DB_PASS="Geras_1410"
+export GOOGLE_APPLICATION_CREDENTIALS="$(pwd)/key.json"
+nohup java -cp proyectofinal-1.0-SNAPSHOT.jar com.ipn.escom.fintech.account.AccountServer 8082 > account.log 2>&1 &
+
+export DB_HOST="34.55.137.51"
+export DB_USER="admin_bd"
+export DB_PASS="Geras_1410"
+export GOOGLE_APPLICATION_CREDENTIALS="$(pwd)/key.json"
+nohup java -cp proyectofinal-1.0-SNAPSHOT.jar com.ipn.escom.fintech.transaction.TransactionServer 8083 > transaction.log 2>&1 &
+
+java -cp proyectofinal-1.0-SNAPSHOT.jar com.ipn.escom.fintech.monitor.LanternaMonitor 1
+
+
+
+/* Estos comandos son para ver errores en las VM de GCP y matar los procesos de java que esten ejecutandose y no generen problemas*/
+
+tail -n 50 auth.log
+pkill -f java
+
+
+
+
+/* Estas ip varian*/
+IP transacciones = 35.209.142.45:80
+IP acount service = 35.209.243.29:80
+
+
+ip-vm1-ext
+
+
+
+/* Estos son comandos para verificar que funcione todo en GCP estos se ejecutan desde la terminal en linux modicar las IP ya que varian */
+
+curl -i -X POST http://136.114.222.203:8083/transactions/deposit \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJDVVJQVEVTVDAwMDEiLCJpYXQiOjE3NjY3MDg3ODAsImV4cCI6MTc2NjcxMjM4MH0.oFLmkLEpELHNaa67CMm-09LSbuyl2Pbm34Bad978QGQ" \
+  -d '{"accountId":"ACC-CURPTEST0001","amountPesos": 10.00}'
+
+
+
+curl -X POST http://136.113.240.156:8081/login \
+  -H "Content-Type: application/json" \
+  -d '{"curp":"CURPADMIN000","password":"Admin123"}'
+
+
+curl -X POST http://35.184.236.142:8081/register \
+  -H "Content-Type: application/json" \
+  -d '{"curp":"CURPTEST0003","nombre":"Nuevo Usuario","password":"pass123"}'
+
+
+curl -X POST http://35.209.142.45:80/transactions/deposit \
+     -H "Content-Type: application/json" \
+     -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJDVVJQVEVTVDAwMDEiLCJpYXQiOjE3NjY3MDI3NDIsImV4cCI6MTc2NjcwNjM0Mn0.T3eXEWU5aQ-NypT3CI9D-ARVBh5UPb5CcvojvLnuz8k" \
+     -d '{"accountId":"ACC-CURPTEST0001", "amountPesos": 500.00}'
+     
+     
+curl -X GET http://35.209.243.29:80/accounts/ACC-CURPTEST0001 \
+     -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJDVVJQVEVTVDAwMDEiLCJpYXQiOjE3NjY3MDI3NDIsImV4cCI6MTc2NjcwNjM0Mn0.T3eXEWU5aQ-NypT3CI9D-ARVBh5UPb5CcvojvLnuz8k"
+     
+
+curl -X POST http://35.184.236.142:8081/login \
+     -H "Content-Type: application/json" \
+     -d '{"curp":"CURPTEST0002","password":"abcd"}'
+
+
+curl -X POST http://35.209.142.45:80/transactions/deposit \
+     -H "Content-Type: application/json" \
+     -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJDVVJQVEVTVDAwMDIiLCJpYXQiOjE3NjU1NzE4MDksImV4cCI6MTc2NTU3NTQwOX0.sCf140fpM5HV1AymwF9-jR6NkB8fpit8uBrm-VlZ_0k" \
+     -d '{"accountId":"ACC-CURPTEST0002", "amountPesos": 8000.00}'
+
+
+ID_Entrantes=transacciones-entrantes-sub
+ID_Confirmadas=transacciones-confirmadas-sub
