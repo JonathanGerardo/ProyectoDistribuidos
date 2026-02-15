@@ -1,0 +1,179 @@
+Abrir el selector de proyectos
+	->Damos click a Gemini API (esquina superior izquierda)
+	->Proyecto Nuevo
+Ahora en el nombre del proyecto poner "Proyecto-Dinero-Electronico", el ID se genera automaticamente
+
+Ubicacion y organizacion seleccionar "Sin organizacion"
+
+Damos click a crear
+
+//////////////////////////////////////////////////////////////////////////////////////////
+
+Este proyecto esta vacio, por lo tanto necesitamos activar las API's
+En la barra de busqueda poner "apis & services"
+damos click en "Habilitar API's y servicios"
+Las API's a habilitar son:
+Compute Engine API
+Cloud SQL Admin API
+Cloud Pub/Sub API
+Cloud Storage API (escoger el de JSON)
+
+//////////////////////////////////////////////////////////////////////////////////////////
+Ahora se configurara la BD, en la barra de busqueda poner SQL
+Ingresamos a Cloud SQL.
+En la parte inferior en las cards, escoger la quedice "Zona de pruebas"
+Escoger la card que dice "Enterprice"
+En el ID de la instancia poner "fintech-db-instance-1"
+En la contrasenia poner "ABcde-1234"
+Escoger Zona unica 
+En la seccion de conecciones escoger IP publica
+En nombre poner "TodoInternet"
+Para rango de IP poner "0.0.0.0/0" y marcar la casilla
+En la seccion de seguridad marcamos la casilla que dice "Permitir el tráfico de red sin encriptar (no recomendado)"
+Ahora hacemosclick en el boton "CREAR INSTANCIA"
+
+
+En este punto la Instancia esta Vacia, ahora comencemos a crear la BD
+->En el menu en la parte Izquierda daremos click en la parte de "Bases de datos"
+->Ahora se dara click en el boton azul de "Crear Base de datos"
+->En el nombre de la BD poner "fintech_db"
+->El resto de los campos se mantienen igual
+
+Para evitar errores con root, crearemos otro usuario
+->En el menu izquierdo, daremos click en la parte de usuarios
+->Ahora en agregar cuenta de usuario
+->En el nombre del usuario poner "admin_fintech"
+->para la contrasenia poner "ABcde-1234"
+
+->Regresemos al menu y nos dirigimos al apartado "Cloud SQL Studio"
+-> En la BD escogemos "fintech_db"
+-> En usuario se pone "admin_fintech"
+-> En la contrasenia "ABcde-1234"
+
+Una vez en esa seccion, nos dirigimos a la seccion de consulta sin titulo y 
+pegamos el siguiente codigo
+
+/*
+-- 1. Tabla de Usuarios (Para AuthService)
+CREATE TABLE IF NOT EXISTS users (
+    curp VARCHAR(50) NOT NULL PRIMARY KEY,
+    nombre VARCHAR(100),
+    password VARCHAR(100) NOT NULL
+);
+
+-- 2. Tabla de Cuentas (Para AccountService)
+CREATE TABLE IF NOT EXISTS accounts (
+    id VARCHAR(50) NOT NULL PRIMARY KEY,
+    owner_curp VARCHAR(50) NOT NULL,
+    balance_in_cents BIGINT NOT NULL DEFAULT 0,
+    FOREIGN KEY (owner_curp) REFERENCES users(curp)
+);
+
+-- 3. Tabla de Transacciones (Para AuditService - Historial persistente)
+CREATE TABLE IF NOT EXISTS transactions (
+    id VARCHAR(100) NOT NULL PRIMARY KEY,
+    type VARCHAR(20),
+    from_account VARCHAR(50),
+    to_account VARCHAR(50),
+    amount_in_cents BIGINT,
+    timestamp_millis BIGINT
+);
+
+-- 4. Insertar DATOS DE PRUEBA (Para que tu simulador funcione)
+-- Usuarios
+INSERT INTO users (curp, nombre, password) VALUES ('CURPTEST0001', 'Usuario Uno', '1234');
+INSERT INTO users (curp, nombre, password) VALUES ('CURPTEST0002', 'Usuario Dos', 'abcd');
+INSERT INTO users (curp, nombre, password) VALUES ('CURPTEST0003', 'Usuario Tres', '123abc');
+INSERT INTO users (curp, nombre, password) VALUES ('CURPADMIN000', 'Usuario ADMIN', 'Admin123');
+
+-- Cuentas iniciales en 0
+INSERT INTO accounts (id, owner_curp, balance_in_cents) VALUES ('ACC-CURPTEST0001', 'CURPTEST0001', 0);
+INSERT INTO accounts (id, owner_curp, balance_in_cents) VALUES ('ACC-CURPTEST0002', 'CURPTEST0002', 0);
+INSERT INTO accounts (id, owner_curp, balance_in_cents) VALUES ('ACC-CURPTEST0003', 'CURPTEST0003', 0);
+INSERT INTO accounts (id, owner_curp, balance_in_cents) VALUES ('ACC-CURPADMIN000', 'CURPADMIN000', 0);
+*/
+
+Una vez terminado esta parte crearemos el PUB/SUB
+En la barra de busqueda se pondra "Pub/Sub"
+Seleccionamos la opcion que dice  Pub/Sub a secas
+
+Ahora se creara un Tema, hacemos click en "Crear Tema"
+En el Id ponemos "transacciones-entrantes"
+Marcamos la opcion "Agregar una suscripción predeterminada"
+Damos clic en crear
+
+Relizamos lo mismo, ahora para Confirmación (Auditoría)
+Hacemos click en "Crear Tema"
+En el Id ponemos "transacciones-confirmadas"
+Marcamos la opcion "Agregar una suscripción predeterminada"
+Damos clic en crear
+
+En el menu de la izquierda del Pub/Sub daremos click en la opcion de suscripcciones.
+Copiamos el ID de las suscripcciones para este caso son:
+"transacciones-confirmadas-sub"
+"transacciones-entrantes-sub"
+
+Ahora buscamos en la barra superior "Cuentas de servicio"
+selecciona la opción que aparece bajo IAM y administración
+Ahora creamos una cuenta de servicio
+
+En el nombre poner "fintech-app"
+Dejamos el resto como esta y le damos click en "CONTINUAR"
+En "Seleccionar un rol", elige "Básico" -> "Propietario"
+
+Para gnerar la llave JSON haremos lo siguiente.
+En la lista que aparece, haz clic en el correo electrónico de la cuenta que acabas de crear (fintech-app@...).
+Ve a la pestaña "Claves" (Keys) en la barra superior.
+Selecciona JSON y clic en "Crear".
+
+Para obtener la IP publica de la BD solo buscamos SQL, damos click en Cloud SQL, se mostrara la instancia con varios campos entre ellos la IP publica de la BD
+
+Ahora se crearan 6 maquinas virtuales
+vm1-login
+vm2-auditserver
+vm3-accountserver
+vm4-accountserver
+vm5-transactionserver
+vm6-transactionserver
+
+
+Crearemos las reglas de firewall para las maquinas virtuales, buscaremos reglas de firewall, escogemos "Firewall"
+despues daremos clic en la opcion de crear regla de firewall.
+
+En el nombre pondremos uno representativo de la tarea de la regla.
+Si las maquinas tienen etiquetas de red podemos una regla para cada una de las VM
+Ponemos las  etiqueas de las VM en la parte de "etiquetas destino", en caso
+contrario ponemos aplicar a todas las instancias de red.
+
+En rangos de ipv4 ponemos 0.0.0.0/0
+En protocolos y puertos escogemos TCP y ponemos los puertos 22 y los 808...
+
+Despues crearemos los grupos de las instancias de las vm, para ello empezaremos con el grupo de las cuentas
+se escogera el grupo no administrado ya que es la forma mas facil para este proyecto, seleccionamos las maquinas virtuales
+y agregamos un puerto en este caso trabajaran en el 8082, http-8082 va en nombre de puerto y en el numero ponemos 8082
+
+para las transacciones ocupamos en 8083, y el procedimiento sera igual pero cambiando a http-8083 va en nombre de puerto y 
+en el numero ponemos 8083
+
+para el balanceador de cargas se realizara lo siguiente
+primero el nombre debe ser representativo a lo que va a realizar, en este caso para la parte de cunetas
+dejamos grupo de instancias, el protocolo http
+En el puerto con nombre es importante que coincida con el que se puso en el grupo de las vm, primero sera el
+de cuenta y despues el de transacciones, teniendo esto en cuenta queda se pondria http-8082
+
+Se creara la verificacion del estado, en este punto pondremos check-cuentas-8082, en el
+protocolo escogemos http, y el puerto es en donde escuchan las vm, en este caso 8082
+
+en la ruta ponemos /status
+
+
+
+
+
+sudo apt update
+sudo apt install openjdk-17-jdk -y
+
+http-accountserver-group
+http-transactionserver-group
+
+
